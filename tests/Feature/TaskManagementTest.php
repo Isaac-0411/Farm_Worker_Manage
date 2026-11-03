@@ -104,6 +104,54 @@ class TaskManagementTest extends TestCase
             ->assertDontSee($overdueTask->title);
     }
 
+    public function test_task_board_includes_due_window_boundary_dates(): void
+    {
+        $user = User::factory()->create();
+        $worker = Worker::factory()->create();
+
+        $startOfWeekTask = Task::factory()->for($worker)->create([
+            'title' => 'Start of week boundary',
+            'assigned_date' => today()->startOfWeek()->toDateString(),
+            'due_date' => today()->startOfWeek()->toDateString(),
+            'status' => TaskStatus::Pending,
+        ]);
+
+        $startOfMonthTask = Task::factory()->for($worker)->create([
+            'title' => 'Start of month boundary',
+            'assigned_date' => today()->startOfMonth()->toDateString(),
+            'due_date' => today()->startOfMonth()->toDateString(),
+            'status' => TaskStatus::Pending,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('tasks.index', ['due' => 'this_week']))
+            ->assertOk()
+            ->assertSee($startOfWeekTask->title);
+
+        $this->actingAs($user)
+            ->get(route('tasks.index', ['due' => 'this_month']))
+            ->assertOk()
+            ->assertSee($startOfMonthTask->title);
+    }
+
+    public function test_task_board_summarises_status_counts(): void
+    {
+        $user = User::factory()->create();
+        $worker = Worker::factory()->create();
+
+        Task::factory()->for($worker)->create(['status' => TaskStatus::Pending]);
+        Task::factory()->for($worker)->create(['status' => TaskStatus::InProgress]);
+        Task::factory()->for($worker)->completed()->create();
+
+        $response = $this->actingAs($user)->get(route('tasks.index'));
+
+        $response->assertOk();
+        $this->assertSame(1, $response->viewData('pendingTasks'));
+        $this->assertSame(1, $response->viewData('inProgressTasks'));
+        $this->assertSame(1, $response->viewData('completedTasks'));
+        $this->assertSame(3, $response->viewData('totalTasks'));
+    }
+
     public function test_create_task_page_only_offers_active_workers(): void
     {
         $user = User::factory()->create();
@@ -240,6 +288,20 @@ class TaskManagementTest extends TestCase
             ->assertSee('Harvest tomatoes')
             ->assertSee('Grace Achieng')
             ->assertSee('Save changes');
+    }
+
+    public function test_task_edit_page_lists_inactive_workers_for_reassignment(): void
+    {
+        $user = User::factory()->create();
+        $worker = Worker::factory()->create(['name' => 'Grace Achieng']);
+        $inactiveWorker = Worker::factory()->inactive()->create(['name' => 'Retired Ruto']);
+        $task = Task::factory()->for($worker)->create();
+
+        $this->actingAs($user)
+            ->get(route('tasks.edit', $task))
+            ->assertOk()
+            ->assertSee($inactiveWorker->name)
+            ->assertSee('Existing tasks can stay with, or be reassigned to, an inactive worker.');
     }
 
     public function test_task_can_be_updated(): void

@@ -42,7 +42,13 @@
             </option>
         @endforeach
     </select>
-    <p class="mt-2 text-xs text-muted">Only workers with an active record are available for new assignments.</p>
+    <p class="mt-2 text-xs text-muted">
+        @if ($task)
+            Existing tasks can stay with, or be reassigned to, an inactive worker.
+        @else
+            Only workers with an active record are available for new assignments.
+        @endif
+    </p>
     <x-input-error :messages="$errors->get('worker_id')" />
 </div>
 

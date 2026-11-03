@@ -155,7 +155,7 @@
                 <div class="flex items-center justify-between gap-4 px-5 py-5 sm:px-6">
                     <div>
                         <h2 class="text-xl text-forest-950">Focus queue</h2>
-                        <p class="mt-1 text-sm text-muted">Open work due over the next seven days.</p>
+                        <p class="mt-1 text-sm text-muted">Open work that is overdue or due in the next seven days.</p>
                     </div>
                     <a href="{{ route('tasks.index') }}" class="hidden items-center gap-1.5 text-xs font-bold text-forest-700 transition hover:text-forest-500 sm:inline-flex">
                         All tasks
