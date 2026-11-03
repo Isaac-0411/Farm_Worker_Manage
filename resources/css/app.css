@@ -1,0 +1,181 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+    --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+
+    --color-forest-50: #f4f8f2;
+    --color-forest-100: #e5eee1;
+    --color-forest-200: #cddec6;
+    --color-forest-300: #a8c59f;
+    --color-forest-400: #7da672;
+    --color-forest-500: #57844f;
+    --color-forest-600: #406a3b;
+    --color-forest-700: #345431;
+    --color-forest-800: #2b452a;
+    --color-forest-900: #243a25;
+    --color-forest-950: #102011;
+
+    --color-cream-50: #fdfcf8;
+    --color-cream-100: #f8f5eb;
+    --color-cream-200: #f0ead9;
+    --color-cream-300: #e5dbc2;
+    --color-cream-400: #d5c5a1;
+    --color-cream-500: #c3ac7b;
+
+    --color-wheat-100: #fbf3df;
+    --color-wheat-200: #f5e4bd;
+    --color-wheat-300: #eed39b;
+    --color-wheat-400: #e4bc6d;
+    --color-wheat-500: #d6a244;
+    --color-wheat-600: #bc852f;
+    --color-wheat-700: #996528;
+
+    --color-clay-50: #fbf2ef;
+    --color-clay-100: #f7e3dd;
+    --color-clay-200: #efc7ba;
+    --color-clay-300: #e0a48f;
+    --color-clay-400: #cd7c61;
+    --color-clay-500: #b85f45;
+    --color-clay-600: #9f4e37;
+    --color-clay-700: #83402f;
+
+    --color-ink: #1d2a20;
+    --color-muted: #6b786b;
+
+    --shadow-card: 0 1px 2px rgb(17 32 17 / 0.04), 0 14px 35px -24px rgb(17 32 17 / 0.22);
+    --shadow-lift: 0 20px 45px -28px rgb(17 32 17 / 0.32);
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        @apply bg-cream-100 text-ink;
+    }
+
+    h1,
+    h2,
+    h3 {
+        @apply font-display tracking-tight;
+    }
+
+    ::selection {
+        @apply bg-wheat-300 text-forest-950;
+    }
+}
+
+@layer components {
+    .surface-card {
+        @apply rounded-2xl border border-cream-200 bg-white shadow-card;
+    }
+
+    .field-label {
+        @apply mb-2 block text-sm font-semibold text-forest-900;
+    }
+
+    .field-input,
+    .field-select,
+    .field-textarea {
+        @apply w-full rounded-xl border border-cream-300 bg-white px-4 py-3 text-sm text-ink shadow-xs outline-none transition placeholder:text-forest-400/80 focus:border-forest-500 focus:ring-4 focus:ring-forest-500/10;
+    }
+
+    .field-select {
+        @apply cursor-pointer appearance-none pr-10;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24' stroke='%236b786b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-position: right 0.9rem center;
+        background-repeat: no-repeat;
+        background-size: 1rem;
+    }
+
+    .field-textarea {
+        @apply min-h-32 resize-y;
+    }
+
+    .btn,
+    .btn-primary,
+    .btn-secondary,
+    .btn-ghost,
+    .btn-danger {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .btn-primary {
+        @apply bg-forest-800 text-white shadow-sm hover:bg-forest-700 focus-visible:outline-forest-700;
+    }
+
+    .btn-secondary {
+        @apply border border-cream-300 bg-white text-forest-900 shadow-xs hover:border-cream-400 hover:bg-cream-50 focus-visible:outline-forest-600;
+    }
+
+    .btn-ghost {
+        @apply text-forest-700 hover:bg-forest-50 focus-visible:outline-forest-600;
+    }
+
+    .btn-danger {
+        @apply bg-clay-600 text-white shadow-sm hover:bg-clay-700 focus-visible:outline-clay-600;
+    }
+
+    .filter-pill {
+        @apply inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition;
+    }
+
+    .sidebar-surface {
+        background:
+            radial-gradient(circle at 10% 0%, rgb(214 162 68 / 0.12), transparent 34%),
+            radial-gradient(circle at 90% 88%, rgb(125 166 114 / 0.12), transparent 38%),
+            #102011;
+    }
+
+    .guest-visual {
+        background:
+            radial-gradient(circle at 15% 15%, rgb(214 162 68 / 0.22), transparent 34%),
+            radial-gradient(circle at 82% 72%, rgb(125 166 114 / 0.2), transparent 42%),
+            linear-gradient(150deg, #163224 0%, #102011 68%);
+    }
+
+    .texture {
+        position: relative;
+        isolation: isolate;
+    }
+
+    .texture::before {
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        content: '';
+        pointer-events: none;
+        opacity: 0.08;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    }
+
+    .animate-rise {
+        animation: rise 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .animate-rise {
+        animation: none;
+    }
+}
