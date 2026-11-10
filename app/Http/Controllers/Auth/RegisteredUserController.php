@@ -31,7 +31,10 @@ class RegisteredUserController extends Controller
         $attributes = $request->validated();
 
         try {
-            $user = DB::transaction(fn (): User => User::create($attributes), attempts: 3);
+            $user = DB::transaction(fn (): User => User::create([
+                ...$attributes,
+                'email_verified_at' => now(),
+            ]), attempts: 3);
         } catch (UniqueConstraintViolationException $exception) {
             if ($exception->columns !== ['email'] && $exception->index !== 'users_email_unique') {
                 throw $exception;

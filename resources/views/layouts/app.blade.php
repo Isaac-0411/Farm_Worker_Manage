@@ -24,6 +24,7 @@
                 ['label' => 'Overview', 'route' => 'dashboard', 'active' => 'dashboard', 'icon' => 'dashboard'],
                 ['label' => 'Workers', 'route' => 'workers.index', 'active' => 'workers.*', 'icon' => 'users'],
                 ['label' => 'Tasks', 'route' => 'tasks.index', 'active' => 'tasks.*', 'icon' => 'clipboard'],
+                ['label' => 'Account', 'route' => 'account.edit', 'active' => 'account.*', 'icon' => 'user'],
             ];
         @endphp
 

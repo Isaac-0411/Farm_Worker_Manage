@@ -115,6 +115,7 @@ class AuthTest extends TestCase
         $user = User::query()->where('email', 'grace.achieng@gmail.com')->firstOrFail();
 
         $this->assertSame('Grace Achieng', $user->name);
+        $this->assertNotNull($user->email_verified_at);
         $this->assertAuthenticatedAs($user);
     }
 

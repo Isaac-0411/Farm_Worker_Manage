@@ -59,3 +59,30 @@ Dates use Asia/Bangkok time. Append an entry after each completed task so future
 - Verification: All 219 feature tests and 1,114 assertions passed on SQLite and again on an isolated MySQL database. Laravel Pint and the diff whitespace check passed. Independent review found no further issues in the changes.
 - Data and services: Removed the temporary test database and confirmed the application's 1 account, 8 workers, and 16 tasks remain intact. No web server was started; application startup remains manual.
 - Outcome: Both edge cases reported in the preceding review are corrected.
+
+## 2026-11-10 — Mark new registrations as email verified
+
+- Request: Set `email_verified_at` to the registration time for new accounts, without changing anything else.
+- Change: Added `email_verified_at` to the `User` model's fillable attributes and passed `now()` when `RegisteredUserController` creates the account inside its existing transaction. No verification flow, routes, or middleware were added, so accounts remain immediately usable.
+- Coverage: Extended the registration test to assert `email_verified_at` is populated.
+- Verification: All 219 tests and 1,115 assertions passed. Laravel Pint passed on the changed files.
+- Outcome: New registrations now store the creation time in `email_verified_at`; existing accounts and other behavior are unchanged.
+
+## 2026-11-11 — Add account password change and account deletion
+
+- Request: Add only the missing account essentials — change password and delete account.
+- Routes: `GET /account` (`account.edit`), `PUT /account/password` (`account.password.update`), and `DELETE /account` (`account.destroy`), all behind the `auth` middleware.
+- Password change: `UpdatePasswordRequest` requires the current password plus a confirmed new password using the app's existing `Password::defaults()` and null-byte/bcrypt-length checks. `AccountController@updatePassword` updates the hashed password and returns to the account page with a success message.
+- Account deletion: `DeleteAccountRequest` requires the current password in a separate `delete_password` field so its errors never collide with the password-change form. `AccountController@destroy` logs the user out, deletes the account, invalidates the session, and redirects to login. Worker and task records are intentionally untouched because they are shared farm data.
+- UI: Added `resources/views/account/edit.blade.php` using the existing `surface-card`, `field-*`, `btn-*`, and password-toggle patterns, plus an Account item in the sidebar navigation. Deletion uses the existing `data-confirm` prompt.
+- Verification: New `AccountTest` covers guest redirects, page rendering, successful and rejected password changes, successful deletion, and rejected deletion (7 tests, 39 assertions). Full suite: 226 tests and 1,154 assertions passed. Laravel Pint passed on changed files.
+- Outcome: Signed-in users can now change their password and permanently close their account; no other behavior changed.
+
+## 2026-11-11 — Allow account name changes
+
+- Request: Also let users change the account name.
+- Route: `PATCH /account` (`account.update`), behind the `auth` middleware.
+- Implementation: Added `UpdateAccountRequest` (squishes whitespace and requires a non-empty name up to 255 characters) and `AccountController@update`, which saves the new name and returns to the account page with a success message. Email remains read-only because changing it would affect sign-in and uniqueness.
+- UI: Replaced the static account summary card in `resources/views/account/edit.blade.php` with an "Account details" form containing the editable name and a read-only email field. The sidebar picks up the new name automatically.
+- Verification: Extended `AccountTest` with guest redirect, successful name update (including whitespace squishing), and rejected blank name. Account tests: 9 tests, 51 assertions. Full suite: 228 tests and 1,166 assertions passed. Laravel Pint passed on changed files.
+- Outcome: Signed-in users can now change their display name alongside their password and account deletion.
