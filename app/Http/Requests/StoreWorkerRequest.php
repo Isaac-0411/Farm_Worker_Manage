@@ -45,7 +45,7 @@ class StoreWorkerRequest extends FormRequest
             'name' => ['bail', 'required', 'string', 'max:255'],
             'role' => ['bail', 'required', 'string', 'max:100'],
             'email' => ['bail', 'nullable', 'string', 'email', 'max:255', 'unique:workers,email'],
-            'phone' => ['bail', 'required', 'string', 'max:30', 'regex:/^\+?(?=.*[0-9])[0-9\s().-]+(?:\s*(?:x|ext\.?|#)\s*[0-9]+)?$/i'],
+            'phone' => ['bail', 'required', 'string', 'max:30', 'regex:/^\+?[0-9\s().-]*[0-9][0-9\s().-]*(?:\s*(?:x|ext\.?|#)\s*[0-9]+)?$/i'],
             'is_active' => ['required', 'boolean'],
         ];
     }

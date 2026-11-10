@@ -2,8 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\User;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -127,6 +132,103 @@ class AuthTest extends TestCase
         $response->assertRedirect('/register')
             ->assertSessionHasErrors(['email', 'password']);
         $this->assertGuest();
+    }
+
+    public function test_registration_reports_an_email_claimed_after_validation_without_changing_or_authenticating_the_existing_account(): void
+    {
+        $payload = [
+            'name' => 'New manager',
+            'email' => '  MANAGER@EXAMPLE.COM  ',
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ];
+        $this->app->afterResolving(RegisterRequest::class, function (RegisterRequest $request): void {
+            User::factory()->create([
+                'name' => 'Competing manager',
+                'email' => $request->validated('email'),
+                'password' => 'existing-password',
+            ]);
+        });
+        Event::fake([Registered::class]);
+        Exceptions::fake([UniqueConstraintViolationException::class]);
+
+        $response = $this->from('/register')->post('/register', $payload);
+
+        $response->assertRedirect('/register')
+            ->assertSessionHasErrors(['email' => 'The email has already been taken.'])
+            ->assertSessionMissing('success');
+
+        $this->assertGuest();
+        $this->assertDatabaseCount('users', 1);
+        $existingUser = User::query()->sole();
+        $this->assertSame('Competing manager', $existingUser->name);
+        $this->assertSame('manager@example.com', $existingUser->email);
+        $this->assertTrue(Hash::check('existing-password', $existingUser->password));
+        Event::assertNotDispatched(Registered::class);
+        Exceptions::assertNotReported(UniqueConstraintViolationException::class);
+    }
+
+    public function test_registration_returns_a_json_email_validation_error_when_the_email_is_claimed_after_validation(): void
+    {
+        $this->app->afterResolving(RegisterRequest::class, function (RegisterRequest $request): void {
+            User::factory()->create([
+                'name' => 'Competing manager',
+                'email' => $request->validated('email'),
+                'password' => 'existing-password',
+            ]);
+        });
+        Event::fake([Registered::class]);
+        Exceptions::fake([UniqueConstraintViolationException::class]);
+
+        $response = $this->postJson('/register', [
+            'name' => 'New manager',
+            'email' => '  MANAGER@EXAMPLE.COM  ',
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('errors.email.0', 'The email has already been taken.')
+            ->assertSessionMissing('success');
+        $this->assertGuest();
+        $this->assertDatabaseCount('users', 1);
+        $existingUser = User::query()->sole();
+        $this->assertSame('Competing manager', $existingUser->name);
+        $this->assertSame('manager@example.com', $existingUser->email);
+        $this->assertTrue(Hash::check('existing-password', $existingUser->password));
+        Event::assertNotDispatched(Registered::class);
+        Exceptions::assertNotReported(UniqueConstraintViolationException::class);
+    }
+
+    public function test_registration_does_not_hide_an_unrelated_unique_constraint_violation(): void
+    {
+        $existingUser = User::factory()->create();
+        $originalAttributes = $existingUser->fresh()->getAttributes();
+        Exceptions::fake([UniqueConstraintViolationException::class]);
+        $dispatcher = User::getEventDispatcher();
+        User::setEventDispatcher(clone $dispatcher);
+        User::creating(function (User $newUser) use ($existingUser): void {
+            $newUser->id = $existingUser->id;
+        });
+
+        try {
+            $response = $this->from('/register')->post('/register', [
+                'name' => 'New manager',
+                'email' => 'new-manager@example.com',
+                'password' => 'new-password',
+                'password_confirmation' => 'new-password',
+            ]);
+        } finally {
+            User::setEventDispatcher($dispatcher);
+        }
+
+        $response->assertInternalServerError()
+            ->assertSessionHasNoErrors()
+            ->assertSessionMissing('success');
+        $this->assertGuest();
+        $this->assertDatabaseCount('users', 1);
+        $this->assertSame($originalAttributes, $existingUser->fresh()->getAttributes());
+        Exceptions::assertReported(UniqueConstraintViolationException::class);
     }
 
     public function test_logout_ends_the_authenticated_session(): void

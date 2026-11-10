@@ -53,7 +53,7 @@ class UpdateWorkerRequest extends FormRequest
                 'max:255',
                 Rule::unique('workers', 'email')->ignore($this->route('worker')),
             ],
-            'phone' => ['bail', 'required', 'string', 'max:30', 'regex:/^\+?(?=.*[0-9])[0-9\s().-]+(?:\s*(?:x|ext\.?|#)\s*[0-9]+)?$/i'],
+            'phone' => ['bail', 'required', 'string', 'max:30', 'regex:/^\+?[0-9\s().-]*[0-9][0-9\s().-]*(?:\s*(?:x|ext\.?|#)\s*[0-9]+)?$/i'],
             'is_active' => ['required', 'boolean'],
         ];
     }

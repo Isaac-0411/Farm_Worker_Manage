@@ -296,6 +296,11 @@ class WorkerManagementTest extends TestCase
             'invalid active status' => ['is_active', 'invalid', 'The is active field must be true or false.'],
             'missing active status' => ['is_active', null, 'The is active field is required.'],
             'phone without digits' => ['phone', 'call me', 'Enter a phone number using digits, spaces, +, parentheses, or hyphens, with an optional extension.'],
+            'punctuation-only phone' => ['phone', '() - .', 'Enter a phone number using digits, spaces, +, parentheses, or hyphens, with an optional extension.'],
+            'phone with only an x extension' => ['phone', '() x123', 'Enter a phone number using digits, spaces, +, parentheses, or hyphens, with an optional extension.'],
+            'phone with only an ext extension' => ['phone', '--- ext 123', 'Enter a phone number using digits, spaces, +, parentheses, or hyphens, with an optional extension.'],
+            'phone with only an ext dot extension' => ['phone', '() ext. 123', 'Enter a phone number using digits, spaces, +, parentheses, or hyphens, with an optional extension.'],
+            'phone with only a hash extension' => ['phone', '... #123', 'Enter a phone number using digits, spaces, +, parentheses, or hyphens, with an optional extension.'],
         ];
     }
 
@@ -348,16 +353,46 @@ class WorkerManagementTest extends TestCase
             ->assertSee($worker->name);
     }
 
-    public function test_worker_phone_supports_international_format_and_an_extension(): void
+    #[DataProvider('validWorkerPhones')]
+    public function test_worker_phone_supports_international_format_and_an_extension(string $phone): void
     {
         $user = User::factory()->create();
-        $payload = Worker::factory()->raw(['phone' => '+44 (20) 1234-5678 ext. 123']);
+        $payload = Worker::factory()->raw(['phone' => $phone]);
 
         $response = $this->actingAs($user)->post(route('workers.store'), $payload);
 
-        $response->assertSessionHasNoErrors();
+        $response->assertRedirect()->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('workers', ['phone' => '+44 (20) 1234-5678 ext. 123']);
+        $this->assertDatabaseHas('workers', ['phone' => $phone]);
+    }
+
+    #[DataProvider('validWorkerPhones')]
+    public function test_worker_update_supports_international_phone_format_and_an_extension(string $phone): void
+    {
+        $user = User::factory()->create();
+        $worker = Worker::factory()->create(['phone' => '+254 700 000 000']);
+        $payload = [...$worker->only(['name', 'role', 'email', 'is_active']), 'phone' => $phone];
+
+        $response = $this->actingAs($user)->put(route('workers.update', $worker), $payload);
+
+        $response->assertRedirect(route('workers.show', $worker))->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('workers', ['id' => $worker->id, 'phone' => $phone]);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function validWorkerPhones(): array
+    {
+        return [
+            'local number' => ['020 1234-5678'],
+            'international number' => ['+254 712 345 678'],
+            'x extension' => ['+1 (202) 555-0100 x42'],
+            'ext extension' => ['+1 (202) 555-0100 ext 42'],
+            'ext dot extension' => ['+44 (20) 1234-5678 ext. 123'],
+            'hash extension' => ['+44 (20) 1234-5678 #123'],
+        ];
     }
 
     public function test_worker_update_can_keep_its_own_email_but_not_another_workers_email(): void

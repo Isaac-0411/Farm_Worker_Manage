@@ -31,3 +31,31 @@ Dates use Asia/Bangkok time. Append an entry after each completed task so future
 - Browser verification: Dashboard, workers, and tasks returned HTTP 200 with zero JavaScript, console, resource, or request errors. At 390px, 768px, and 1440px viewport widths, each page's document width matched the viewport. Mobile menu and desktop navigation checks passed.
 - Automated checks: Vite build passed. The existing dashboard, task management, and task monitoring tests passed: 72 tests and 323 assertions. Laravel Pint and the diff whitespace check passed. All five migrations remain applied.
 - Follow-up: The build reports an optional `fontaine` fallback-optimization warning; assets build and load successfully without dependency changes. Existing SQLite records remain preserved and separate from these MySQL demo records.
+
+## 2026-11-10 — Diagnose port 8000 usage
+
+- Request: Check whether port 8000 is occupied and troubleshoot the conflict.
+- Finding: `127.0.0.1:8000` is listening under PHP PID 546345, launched by this project's `php artisan serve` process PID 546327. It is the development server started during the preceding task.
+- Verification: Requests to `/login` through both `127.0.0.1:8000` and `localhost:8000` returned HTTP 200. Laravel's configured application URL is `http://localhost:8000`.
+- Outcome: The application is already running correctly. Starting another server on port 8000 would conflict with this listener. Left the healthy server running; no configuration changes were required.
+
+## 2026-11-10 — Review application logic and hand over server startup
+
+- Request: Let the user start the application manually and check the application logic.
+- Server: Stopped only the Laravel development server started during the earlier task. Confirmed both its parent and child processes exited and port 8000 had no listener. The user will start the application manually.
+- Review: Checked authentication/session handling, worker/task CRUD, validation, task assignment and status rules, dashboard/completion calculations, due-date filters, search, pagination, database constraints, and transaction handling. Shared farm access is intentional and covered by existing tests.
+- Finding (medium): `app/Http/Controllers/Auth/RegisteredUserController.php:28` inserts directly after unique-email validation. Concurrent registrations for the same email can reach insertion together and produce an unhandled unique-constraint exception (HTTP 500). Handle that specific email conflict as a validation error and add coverage for an email claimed after validation.
+- Finding (low): Phone validation in `app/Http/Requests/StoreWorkerRequest.php:48` and `app/Http/Requests/UpdateWorkerRequest.php:56` allows the digit lookahead to scan into the extension. Confirmed that `() ext. 123` matches the current rule despite lacking a main phone number; require a digit in the main-number portion.
+- Tests: All 195 feature tests and 995 assertions passed on SQLite and again on an isolated MySQL database. These existing tests do not cover the two reported edge cases. The temporary MySQL database was removed, and demo counts remained 1 account, 8 workers, and 16 tasks.
+- Outcome: Review only; application source was not modified. Main tested flows passed, with the two edge cases recorded for correction. Updated this log and checked the diff for whitespace errors.
+
+## 2026-11-10 — Correct validation and registration edge cases
+
+- Request: Fix the validation and authentication edge cases found in the preceding logic review.
+- Registration: Wrapped user creation in a database transaction and catch only the users' unique email constraint after rollback. Concurrent duplicate registrations now receive normal email validation feedback (a redirect for browser forms or HTTP 422 for JSON), with no registration event, login, or success message. Other unique-constraint errors still propagate.
+- Phone validation: Updated both worker create and update rules to require a digit in the main number before any optional extension. Punctuation-only and extension-only entries are rejected; valid local/international formats and `x`, `ext`, `ext.`, and `#` extensions remain supported.
+- Regression coverage: Added HTML/JSON registration race tests that preserve the competing account and password, leave the requester unauthenticated, and prevent registration events. Added a real primary-key collision test to ensure unrelated database errors are not hidden. Extended worker create/update tests with invalid and valid phone formats.
+- Reproduction: Before the fixes, both registration race tests returned HTTP 500 and eight extension-only phone cases failed their expected validation checks. The corrected implementations pass those cases.
+- Verification: All 219 feature tests and 1,114 assertions passed on SQLite and again on an isolated MySQL database. Laravel Pint and the diff whitespace check passed. Independent review found no further issues in the changes.
+- Data and services: Removed the temporary test database and confirmed the application's 1 account, 8 workers, and 16 tasks remain intact. No web server was started; application startup remains manual.
+- Outcome: Both edge cases reported in the preceding review are corrected.
