@@ -186,7 +186,7 @@
                 </x-empty-state>
             </div>
         @else
-            <div class="overflow-x-auto border-t border-cream-200">
+            <div class="relative overflow-x-auto border-t border-cream-200">
                 <table class="w-full min-w-[980px] text-left">
                     <thead>
                         <tr class="bg-cream-50 text-[10px] font-bold uppercase tracking-[0.14em] text-muted">

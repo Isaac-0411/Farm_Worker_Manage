@@ -15,7 +15,7 @@ The database schema is defined in `database/migrations`. Create all application 
 php artisan migrate
 ```
 
-For a fresh checkout, copy `.env.example` to `.env` and run `php artisan key:generate` first. The default `DB_CONNECTION=sqlite` uses `database/database.sqlite`; accept Laravel's creation prompt if the file is missing. If you use MySQL or PostgreSQL, create the database and configure the `DB_*` settings in `.env` before migrating.
+For a fresh checkout, copy `.env.example` to `.env` and run `php artisan key:generate` first. The default connection uses MySQL at `127.0.0.1:3306`, with database `laravel` and username `root`. Start MySQL in XAMPP, create the database if it does not exist, and adjust the `DB_*` settings in `.env` for your local credentials before migrating. Run Artisan with PHP 8.5; XAMPP's bundled PHP may be older than the application supports.
 
 The migrations create users, password reset tokens, sessions, workers, tasks, cache, and queue tables, including their indexes and the task-to-worker foreign key. Running `php artisan migrate` again applies only pending migrations and preserves existing records.
 
