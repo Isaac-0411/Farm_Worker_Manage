@@ -165,7 +165,7 @@
 
                 <div class="border-t border-cream-200">
                     @forelse ($focusTasks as $task)
-                        @php($overdue = $task->due_date->lt(today()))
+                        @php($overdue = $task->is_overdue)
                         <a href="{{ route('tasks.show', $task) }}" class="group flex items-center gap-4 border-b border-cream-100 px-5 py-4 transition last:border-b-0 hover:bg-cream-50 sm:px-6">
                             <div class="flex size-12 shrink-0 flex-col items-center justify-center rounded-xl {{ $overdue ? 'bg-clay-50 text-clay-600 ring-1 ring-clay-100' : 'bg-forest-50 text-forest-700 ring-1 ring-forest-100' }}">
                                 <span class="text-[9px] font-bold uppercase tracking-wide">{{ $task->due_date->format('M') }}</span>

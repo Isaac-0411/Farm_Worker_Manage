@@ -7,6 +7,32 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Database setup
+
+The database schema is defined in `database/migrations`. Create all application tables with Laravel migrations:
+
+```bash
+php artisan migrate
+```
+
+For a fresh checkout, copy `.env.example` to `.env` and run `php artisan key:generate` first. The default `DB_CONNECTION=sqlite` uses `database/database.sqlite`; accept Laravel's creation prompt if the file is missing. If you use MySQL or PostgreSQL, create the database and configure the `DB_*` settings in `.env` before migrating.
+
+The migrations create users, password reset tokens, sessions, workers, tasks, cache, and queue tables, including their indexes and the task-to-worker foreign key. Running `php artisan migrate` again applies only pending migrations and preserves existing records.
+
+To check migration status:
+
+```bash
+php artisan migrate:status
+```
+
+For optional demo data in local development:
+
+```bash
+php artisan migrate --seed
+```
+
+Demo seeding is limited to local and testing environments. A normal `php artisan migrate` creates the schema without inserting demo records.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

@@ -2,8 +2,9 @@
 
 @if ($paginator->total() > 0)
     @php
-        $start = max(1, $paginator->currentPage() - 1);
-        $end = min($paginator->lastPage(), $paginator->currentPage() + 1);
+        $currentPage = min($paginator->currentPage(), $paginator->lastPage());
+        $start = max(1, $currentPage - 1);
+        $end = min($paginator->lastPage(), $currentPage + 1);
     @endphp
 
     <div {{ $attributes->merge(['class' => 'flex flex-col gap-3 border-t border-cream-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between']) }}>

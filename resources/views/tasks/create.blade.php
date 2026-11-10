@@ -33,7 +33,9 @@
                     </x-slot:action>
                 </x-empty-state>
             </section>
-        @else
+        @endif
+
+        @if ($workers->isNotEmpty() || $errors->any())
             <form method="POST" action="{{ route('tasks.store') }}" class="mt-7">
                 @csrf
 

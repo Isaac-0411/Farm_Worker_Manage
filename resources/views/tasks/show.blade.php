@@ -6,16 +6,15 @@
     @php
         $workerInitials = collect(explode(' ', $task->worker->name))->filter()->take(2)->map(fn (string $part): string => mb_substr($part, 0, 1))->implode('');
         $isCompleted = $task->status === \App\Enums\TaskStatus::Completed;
-        $daysUntilDue = (int) today()->diffInDays($task->due_date, false);
         $dueMessage = match (true) {
             $isCompleted => 'Task completed',
-            $daysUntilDue < 0 => 'Overdue by '.abs($daysUntilDue).' '.Str::plural('day', abs($daysUntilDue)),
+            $task->is_overdue => 'Overdue by '.abs($daysUntilDue).' '.Str::plural('day', abs($daysUntilDue)),
             $daysUntilDue === 0 => 'Due today',
             default => 'Due in '.$daysUntilDue.' '.Str::plural('day', $daysUntilDue),
         };
         $dueTone = $isCompleted
             ? 'border-forest-200 bg-forest-50 text-forest-800'
-            : ($daysUntilDue < 0
+            : ($task->is_overdue
                 ? 'border-clay-200 bg-clay-50 text-clay-700'
                 : ($daysUntilDue === 0
                     ? 'border-wheat-200 bg-wheat-100 text-wheat-700'

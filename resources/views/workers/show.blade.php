@@ -5,9 +5,6 @@
 @section('content')
     @php
         $initials = collect(explode(' ', $worker->name))->filter()->take(2)->map(fn (string $part): string => mb_substr($part, 0, 1))->implode('');
-        $completionRate = $worker->tasks_count > 0
-            ? (int) round(($worker->completed_tasks_count / $worker->tasks_count) * 100)
-            : 0;
 
         $workerStats = [
             ['label' => 'Assigned', 'value' => $worker->tasks_count, 'icon' => 'clipboard', 'accent' => 'bg-cream-100 text-forest-700'],
@@ -125,7 +122,7 @@
                 @else
                     <div class="border-t border-cream-200">
                         @foreach ($tasks as $task)
-                            @php($overdue = $task->status !== \App\Enums\TaskStatus::Completed && $task->due_date->lt(today()))
+                            @php($overdue = $task->is_overdue)
                             <a href="{{ route('tasks.show', $task) }}" class="group flex items-center gap-4 border-b border-cream-100 px-5 py-4 transition last:border-b-0 hover:bg-cream-50 sm:px-6">
                                 <div class="flex size-11 shrink-0 flex-col items-center justify-center rounded-xl {{ $overdue ? 'bg-clay-50 text-clay-600 ring-1 ring-clay-100' : 'bg-cream-100 text-forest-700' }}">
                                     <span class="text-[9px] font-bold uppercase tracking-wide">{{ $task->due_date->format('M') }}</span>

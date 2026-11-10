@@ -3,6 +3,10 @@
 @section('title', 'Create account')
 
 @section('content')
+    @php
+        $formInput = array_map(fn (mixed $value): mixed => is_scalar($value) ? $value : null, session()->getOldInput());
+    @endphp
+
     <div class="mb-7">
         <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-forest-600">Join the crew</p>
         <h2 class="mt-3 font-display text-4xl leading-tight text-forest-950">Set up your<br>farm office.</h2>
@@ -18,7 +22,9 @@
                 id="name"
                 name="name"
                 type="text"
-                value="{{ old('name') }}"
+                value="{{ data_get($formInput, 'name') }}"
+                maxlength="255"
+                @error('name') aria-invalid="true" aria-describedby="name-error" @enderror
                 required
                 autofocus
                 autocomplete="name"
@@ -28,7 +34,7 @@
                     'border-clay-300 focus:border-clay-500 focus:ring-clay-500/10' => $errors->has('name'),
                 ])
             >
-            <x-input-error :messages="$errors->get('name')" />
+            <x-input-error field="name" :messages="$errors->get('name')" />
         </div>
 
         <div>
@@ -37,7 +43,9 @@
                 id="email"
                 name="email"
                 type="email"
-                value="{{ old('email') }}"
+                value="{{ data_get($formInput, 'email') }}"
+                maxlength="255"
+                @error('email') aria-invalid="true" aria-describedby="email-error" @enderror
                 required
                 autocomplete="username"
                 placeholder="you@gmail.com"
@@ -46,7 +54,7 @@
                     'border-clay-300 focus:border-clay-500 focus:ring-clay-500/10' => $errors->has('email'),
                 ])
             >
-            <x-input-error :messages="$errors->get('email')" />
+            <x-input-error field="email" :messages="$errors->get('email')" />
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
@@ -57,6 +65,8 @@
                         id="password"
                         name="password"
                         type="password"
+                        minlength="8"
+                        @error('password') aria-invalid="true" aria-describedby="password-error" @enderror
                         required
                         autocomplete="new-password"
                         placeholder="8+ characters"
@@ -67,7 +77,7 @@
                     >
                     <button type="button" data-password-toggle="password" class="absolute right-3 top-1/2 -translate-y-1/2 rounded-md px-1.5 py-1 text-xs font-semibold text-forest-600 transition hover:text-forest-900" aria-label="Show password">Show</button>
                 </div>
-                <x-input-error :messages="$errors->get('password')" />
+                <x-input-error field="password" :messages="$errors->get('password')" />
             </div>
 
             <div>
@@ -86,7 +96,7 @@
 
         <p class="flex items-start gap-2 rounded-xl bg-cream-100 px-3.5 py-3 text-xs leading-5 text-muted">
             <x-icon name="info" class="mt-0.5 size-4 shrink-0 text-forest-500" />
-            Use at least 8 characters. Your account is private to your farm team.
+            Use at least 8 characters. All accounts share access to the farm's workers and tasks.
         </p>
 
         <button type="submit" class="btn-primary w-full py-3">

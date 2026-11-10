@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\TaskStatus;
 use App\Models\Task;
 use App\Models\Worker;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,19 +14,6 @@ class DashboardController extends Controller
      */
     public function __invoke(): View
     {
-        $statusCounts = Task::query()
-            ->selectRaw('status, COUNT(*) as total')
-            ->groupBy('status')
-            ->pluck('total', 'status');
-
-        $totalTasks = (int) $statusCounts->sum();
-        $pendingTasks = (int) $statusCounts->get(TaskStatus::Pending->value, 0);
-        $inProgressTasks = (int) $statusCounts->get(TaskStatus::InProgress->value, 0);
-        $completedTasks = (int) $statusCounts->get(TaskStatus::Completed->value, 0);
-        $completionPercentage = $totalTasks > 0
-            ? (int) round(($completedTasks / $totalTasks) * 100)
-            : 0;
-
         $focusTasks = Task::query()
             ->with('worker')
             ->open()
@@ -46,12 +32,8 @@ class DashboardController extends Controller
             ->get();
 
         return view('dashboard', [
-            'totalTasks' => $totalTasks,
-            'pendingTasks' => $pendingTasks,
-            'inProgressTasks' => $inProgressTasks,
-            'completedTasks' => $completedTasks,
+            ...Task::statusSummary(),
             'overdueTasks' => Task::query()->overdue()->count(),
-            'completionPercentage' => $completionPercentage,
             'focusTasks' => $focusTasks,
             'activeWorkers' => $activeWorkers,
             'activeWorkerCount' => Worker::query()->active()->count(),

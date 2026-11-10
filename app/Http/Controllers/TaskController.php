@@ -9,6 +9,8 @@ use App\Models\Task;
 use App\Models\Worker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class TaskController extends Controller
@@ -16,14 +18,24 @@ class TaskController extends Controller
     /**
      * Display a listing of the tasks.
      */
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
-        $search = trim($request->string('search')->toString());
-        $status = $request->string('status')->toString();
-        $status = TaskStatus::tryFrom($status) !== null ? $status : 'all';
-        $due = $request->string('due')->toString();
+        $search = $request->query('search');
+        $search = is_string($search) ? trim($search) : '';
+        $status = $request->query('status');
+        $status = is_string($status) && TaskStatus::tryFrom($status) !== null ? $status : 'all';
+        $due = $request->query('due');
         $due = in_array($due, ['overdue', 'today', 'this_week', 'this_month'], true) ? $due : 'all';
-        $workerId = $request->integer('worker_id');
+        $workerId = filter_var($request->query('worker_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
+        $page = filter_var($request->query('page'), FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1, 'max_range' => intdiv(PHP_INT_MAX, 8)],
+        ]) ?: 1;
+
+        $workers = Worker::query()
+            ->orderByDesc('is_active')
+            ->orderBy('name')
+            ->get(['id', 'name', 'role', 'is_active']);
+        $workerId = $workers->contains('id', $workerId) ? $workerId : 0;
 
         $tasks = Task::query()
             ->with('worker')
@@ -33,29 +45,23 @@ class TaskController extends Controller
             ->dueFilter($due)
             ->orderByRaw('CASE WHEN status = ? THEN 1 ELSE 0 END', [TaskStatus::Completed->value])
             ->orderBy('due_date')
-            ->paginate(8)
+            ->orderBy('id')
+            ->paginate(8, page: $page)
             ->withQueryString();
 
-        $statusCounts = Task::query()
-            ->selectRaw('status, COUNT(*) as total')
-            ->groupBy('status')
-            ->pluck('total', 'status');
+        if ($tasks->currentPage() > $tasks->lastPage()) {
+            return redirect($tasks->url($tasks->lastPage()));
+        }
 
         return view('tasks.index', [
+            ...Task::statusSummary(),
             'tasks' => $tasks,
-            'workers' => Worker::query()
-                ->orderByDesc('is_active')
-                ->orderBy('name')
-                ->get(['id', 'name', 'role', 'is_active']),
+            'workers' => $workers,
             'statuses' => TaskStatus::cases(),
             'search' => $search,
             'status' => $status,
             'due' => $due,
             'workerId' => $workerId,
-            'pendingTasks' => (int) $statusCounts->get(TaskStatus::Pending->value, 0),
-            'inProgressTasks' => (int) $statusCounts->get(TaskStatus::InProgress->value, 0),
-            'completedTasks' => (int) $statusCounts->get(TaskStatus::Completed->value, 0),
-            'totalTasks' => (int) $statusCounts->sum(),
         ]);
     }
 
@@ -65,7 +71,7 @@ class TaskController extends Controller
     public function create(Request $request): View
     {
         $workers = Worker::query()->active()->orderBy('name')->get();
-        $selectedWorkerId = $request->integer('worker_id');
+        $selectedWorkerId = filter_var($request->query('worker_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
         $selectedWorkerId = $workers->contains('id', $selectedWorkerId) ? $selectedWorkerId : null;
 
         return view('tasks.create', [
@@ -80,7 +86,18 @@ class TaskController extends Controller
      */
     public function store(StoreTaskRequest $request): RedirectResponse
     {
-        $task = Task::query()->create($request->validated());
+        $attributes = $request->validated();
+        $task = DB::transaction(function () use ($attributes): Task {
+            $worker = Worker::query()->lockForUpdate()->find($attributes['worker_id']);
+
+            if ($worker === null || ! $worker->is_active) {
+                throw ValidationException::withMessages([
+                    'worker_id' => 'Choose an active worker for a new task.',
+                ]);
+            }
+
+            return Task::query()->create($attributes);
+        }, attempts: 3);
 
         return redirect()->route('tasks.show', $task)
             ->with('success', "“{$task->title}” has been assigned.");
@@ -96,6 +113,7 @@ class TaskController extends Controller
         return view('tasks.show', [
             'task' => $task,
             'statuses' => TaskStatus::cases(),
+            'daysUntilDue' => (int) today()->diffInDays($task->due_date, false),
         ]);
     }
 
@@ -121,7 +139,21 @@ class TaskController extends Controller
      */
     public function update(UpdateTaskRequest $request, Task $task): RedirectResponse
     {
-        $task->update($request->validated());
+        $attributes = $request->validated();
+        $task = DB::transaction(function () use ($attributes, $task): Task {
+            $currentTask = Task::query()->lockForUpdate()->findOrFail($task->getKey());
+            $worker = Worker::query()->lockForUpdate()->find($attributes['worker_id']);
+
+            if ($worker === null) {
+                throw ValidationException::withMessages([
+                    'worker_id' => 'This worker is no longer available. Choose another worker for this task.',
+                ]);
+            }
+
+            $currentTask->update($attributes);
+
+            return $currentTask;
+        }, attempts: 3);
 
         return redirect()->route('tasks.show', $task)
             ->with('success', "“{$task->title}” has been updated.");

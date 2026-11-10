@@ -5,7 +5,6 @@
 @section('content')
     @php
         $hasFilters = $search !== '' || $status !== 'all' || $due !== 'all' || $workerId > 0;
-        $completionPercentage = $totalTasks > 0 ? (int) round(($completedTasks / $totalTasks) * 100) : 0;
         $totalForShare = max($totalTasks, 1);
 
         $taskSummary = [
@@ -203,7 +202,7 @@
                         @foreach ($tasks as $task)
                             @php
                                 $isCompleted = $task->status === \App\Enums\TaskStatus::Completed;
-                                $isOverdue = ! $isCompleted && $task->due_date->lt(today());
+                                $isOverdue = $task->is_overdue;
                                 $isDueToday = ! $isCompleted && $task->due_date->isToday();
                                 $workerInitials = collect(explode(' ', $task->worker->name))->filter()->take(2)->map(fn (string $part): string => mb_substr($part, 0, 1))->implode('');
                             @endphp

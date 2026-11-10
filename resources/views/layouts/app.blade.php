@@ -30,7 +30,10 @@
         <div data-sidebar-overlay class="fixed inset-0 z-40 hidden bg-forest-950/60 backdrop-blur-sm lg:hidden"></div>
 
         <aside
+            id="farm-sidebar"
             data-sidebar
+            aria-label="Farm navigation"
+            tabindex="-1"
             class="sidebar-surface texture fixed inset-y-0 left-0 z-50 flex w-72 -translate-x-full flex-col border-r border-white/5 text-white transition-transform duration-300 ease-out lg:translate-x-0"
         >
             <div class="flex items-center justify-between px-5 pb-2 pt-6">
@@ -110,9 +113,9 @@
             </div>
         </aside>
 
-        <div class="lg:pl-72">
+        <div data-sidebar-content class="lg:pl-72">
             <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-cream-200 bg-cream-100/90 px-4 backdrop-blur lg:hidden">
-                <button type="button" data-sidebar-open class="rounded-xl border border-cream-300 bg-white p-2 text-forest-800 shadow-xs" aria-label="Open menu">
+                <button type="button" data-sidebar-open class="rounded-xl border border-cream-300 bg-white p-2 text-forest-800 shadow-xs" aria-label="Open menu" aria-controls="farm-sidebar" aria-expanded="false">
                     <x-icon name="menu" class="size-5" />
                 </button>
 

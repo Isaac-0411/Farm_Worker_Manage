@@ -7,6 +7,7 @@ use Database\Factories\TaskFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -28,6 +29,44 @@ class Task extends Model
     }
 
     /**
+     * Summarize the farm's assignments consistently across monitoring pages.
+     *
+     * @return array{totalTasks: int, pendingTasks: int, inProgressTasks: int, completedTasks: int, completionPercentage: int}
+     */
+    public static function statusSummary(): array
+    {
+        $statusCounts = static::query()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $totalTasks = (int) $statusCounts->sum();
+        $completedTasks = (int) $statusCounts->get(TaskStatus::Completed->value, 0);
+
+        return [
+            'totalTasks' => $totalTasks,
+            'pendingTasks' => (int) $statusCounts->get(TaskStatus::Pending->value, 0),
+            'inProgressTasks' => (int) $statusCounts->get(TaskStatus::InProgress->value, 0),
+            'completedTasks' => $completedTasks,
+            'completionPercentage' => $totalTasks > 0
+                ? (int) round(($completedTasks / $totalTasks) * 100)
+                : 0,
+        ];
+    }
+
+    /**
+     * Determine whether unfinished work is past its due date.
+     *
+     * @return Attribute<bool, never>
+     */
+    protected function isOverdue(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): bool => $this->status !== TaskStatus::Completed && $this->due_date->lt(today()),
+        );
+    }
+
+    /**
      * Search tasks by title, description, or assigned worker.
      */
     #[Scope]
@@ -39,12 +78,14 @@ class Task extends Model
             return $query;
         }
 
-        return $query->where(function (Builder $query) use ($search): void {
-            $query->whereLike('title', "%{$search}%")
-                ->orWhereLike('description', "%{$search}%")
-                ->orWhereHas('worker', function (Builder $query) use ($search): void {
-                    $query->whereLike('name', "%{$search}%")
-                        ->orWhereLike('role', "%{$search}%");
+        $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
+
+        return $query->where(function (Builder $query) use ($pattern): void {
+            $query->whereRaw("LOWER(title) LIKE LOWER(?) ESCAPE '!'", [$pattern])
+                ->orWhereRaw("LOWER(description) LIKE LOWER(?) ESCAPE '!'", [$pattern])
+                ->orWhereHas('worker', function (Builder $query) use ($pattern): void {
+                    $query->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", [$pattern])
+                        ->orWhereRaw("LOWER(role) LIKE LOWER(?) ESCAPE '!'", [$pattern]);
                 });
         });
     }
@@ -69,8 +110,7 @@ class Task extends Model
     protected function dueFilter(Builder $query, ?string $due): Builder
     {
         return match ($due) {
-            'overdue' => $query->whereDate('due_date', '<', today())
-                ->where('status', '!=', TaskStatus::Completed->value),
+            'overdue' => $query->overdue(),
             'today' => $query->whereDate('due_date', today()),
             'this_week' => $query->whereBetween('due_date', [
                 today()->startOfWeek(),

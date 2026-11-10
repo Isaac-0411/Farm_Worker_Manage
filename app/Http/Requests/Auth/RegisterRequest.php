@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -22,10 +23,13 @@ class RegisterRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'name' => Str::squish((string) $this->input('name')),
-            'email' => Str::lower(trim((string) $this->input('email'))),
-        ]);
+        if (is_string($this->input('name'))) {
+            $this->merge(['name' => Str::squish($this->input('name'))]);
+        }
+
+        if (is_string($this->input('email'))) {
+            $this->merge(['email' => Str::lower(trim($this->input('email')))]);
+        }
     }
 
     /**
@@ -36,9 +40,24 @@ class RegisterRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::defaults()],
+            'name' => ['bail', 'required', 'string', 'max:255'],
+            'email' => ['bail', 'required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'password' => [
+                'bail',
+                'required',
+                'string',
+                'confirmed',
+                Password::defaults(),
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (str_contains($value, "\0")) {
+                        $fail('The password must not contain null bytes.');
+                    }
+
+                    if (config('hashing.driver') === 'bcrypt' && strlen($value) > 72) {
+                        $fail('The password must not exceed 72 bytes.');
+                    }
+                },
+            ],
         ];
     }
 }

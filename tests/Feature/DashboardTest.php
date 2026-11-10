@@ -89,4 +89,42 @@ class DashboardTest extends TestCase
         $this->assertSame(0, $response->viewData('totalTasks'));
         $this->assertSame(0, $response->viewData('completionPercentage'));
     }
+
+    public function test_dashboard_focus_includes_open_tasks_due_within_seven_days_and_overdue_work(): void
+    {
+        $this->travelTo(now()->setDate(2026, 11, 5)->setTime(12, 0));
+        $user = User::factory()->create();
+        $worker = Worker::factory()->create();
+        $overdueTask = Task::factory()->for($worker)->overdue()->create();
+        $todayTask = Task::factory()->for($worker)->create([
+            'due_date' => '2026-11-05',
+            'status' => TaskStatus::InProgress,
+        ]);
+        $seventhDayTask = Task::factory()->for($worker)->create([
+            'due_date' => '2026-11-12',
+            'status' => TaskStatus::Pending,
+        ]);
+        Task::factory()->for($worker)->create(['due_date' => '2026-11-13', 'status' => TaskStatus::Pending]);
+        Task::factory()->for($worker)->completed()->create(['due_date' => '2026-11-04']);
+
+        $response = $this->actingAs($user)->get(route('dashboard'));
+
+        $response->assertOk();
+        $this->assertSame([$overdueTask->id, $todayTask->id, $seventhDayTask->id], $response->viewData('focusTasks')->pluck('id')->all());
+        $this->assertSame(1, $response->viewData('overdueTasks'));
+    }
+
+    public function test_dashboard_counts_workers_independently_of_its_five_worker_preview(): void
+    {
+        $user = User::factory()->create();
+        Worker::factory()->count(6)->create();
+        Worker::factory()->inactive()->create();
+
+        $response = $this->actingAs($user)->get(route('dashboard'));
+
+        $response->assertOk();
+        $this->assertSame(6, $response->viewData('activeWorkerCount'));
+        $this->assertSame(7, $response->viewData('totalWorkerCount'));
+        $this->assertCount(5, $response->viewData('activeWorkers'));
+    }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use Closure;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -25,9 +26,11 @@ class LoginRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'email' => Str::lower(trim((string) $this->input('email'))),
-        ]);
+        if (is_string($this->input('email'))) {
+            $this->merge([
+                'email' => Str::lower(trim($this->input('email'))),
+            ]);
+        }
     }
 
     /**
@@ -38,8 +41,21 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
-            'password' => ['required', 'string'],
+            'email' => ['bail', 'required', 'string', 'email', 'max:255'],
+            'password' => [
+                'bail',
+                'required',
+                'string',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (str_contains($value, "\0")) {
+                        $fail('The password must not contain null bytes.');
+                    }
+
+                    if (config('hashing.driver') === 'bcrypt' && strlen($value) > 72) {
+                        $fail('The password must not exceed 72 bytes.');
+                    }
+                },
+            ],
             'remember' => ['sometimes', 'boolean'],
         ];
     }

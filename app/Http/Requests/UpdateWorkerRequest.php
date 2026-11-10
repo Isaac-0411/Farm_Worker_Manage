@@ -22,12 +22,16 @@ class UpdateWorkerRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        $name = $this->input('name');
+        $role = $this->input('role');
+        $email = $this->input('email');
+        $phone = $this->input('phone');
+
         $this->merge([
-            'name' => Str::squish((string) $this->input('name')),
-            'role' => Str::squish((string) $this->input('role')),
-            'email' => $this->filled('email') ? Str::lower(trim((string) $this->input('email'))) : null,
-            'phone' => trim((string) $this->input('phone')),
-            'is_active' => $this->boolean('is_active'),
+            'name' => is_string($name) ? Str::squish($name) : $name,
+            'role' => is_string($role) ? Str::squish($role) : $role,
+            'email' => is_string($email) ? Str::lower(trim($email)) : $email,
+            'phone' => is_string($phone) ? trim($phone) : $phone,
         ]);
     }
 
@@ -39,17 +43,30 @@ class UpdateWorkerRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'role' => ['required', 'string', 'max:100'],
+            'name' => ['bail', 'required', 'string', 'max:255'],
+            'role' => ['bail', 'required', 'string', 'max:100'],
             'email' => [
+                'bail',
                 'nullable',
                 'string',
                 'email',
                 'max:255',
                 Rule::unique('workers', 'email')->ignore($this->route('worker')),
             ],
-            'phone' => ['required', 'string', 'max:30'],
+            'phone' => ['bail', 'required', 'string', 'max:30', 'regex:/^\+?(?=.*[0-9])[0-9\s().-]+(?:\s*(?:x|ext\.?|#)\s*[0-9]+)?$/i'],
             'is_active' => ['required', 'boolean'],
+        ];
+    }
+
+    /**
+     * Get the validation messages that apply to the request.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'phone.regex' => 'Enter a phone number using digits, spaces, +, parentheses, or hyphens, with an optional extension.',
         ];
     }
 }

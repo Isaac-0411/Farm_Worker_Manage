@@ -38,11 +38,13 @@ class Worker extends Model
             return $query;
         }
 
-        return $query->where(function (Builder $query) use ($search): void {
-            $query->whereLike('name', "%{$search}%")
-                ->orWhereLike('role', "%{$search}%")
-                ->orWhereLike('email', "%{$search}%")
-                ->orWhereLike('phone', "%{$search}%");
+        $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
+
+        return $query->where(function (Builder $query) use ($pattern): void {
+            $query->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", [$pattern])
+                ->orWhereRaw("LOWER(role) LIKE LOWER(?) ESCAPE '!'", [$pattern])
+                ->orWhereRaw("LOWER(email) LIKE LOWER(?) ESCAPE '!'", [$pattern])
+                ->orWhereRaw("LOWER(phone) LIKE LOWER(?) ESCAPE '!'", [$pattern]);
         });
     }
 

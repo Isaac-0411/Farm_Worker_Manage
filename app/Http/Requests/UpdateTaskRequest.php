@@ -23,11 +23,12 @@ class UpdateTaskRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        $title = $this->input('title');
+        $description = $this->input('description');
+
         $this->merge([
-            'title' => Str::squish((string) $this->input('title')),
-            'description' => $this->filled('description')
-                ? trim((string) $this->input('description'))
-                : null,
+            'title' => is_string($title) ? Str::squish($title) : $title,
+            'description' => is_string($description) ? trim($description) : $description,
         ]);
     }
 
@@ -42,8 +43,8 @@ class UpdateTaskRequest extends FormRequest
             'worker_id' => ['required', 'integer', 'exists:workers,id'],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
-            'assigned_date' => ['required', 'date'],
-            'due_date' => ['required', 'date', 'after_or_equal:assigned_date'],
+            'assigned_date' => ['required', 'date_format:Y-m-d'],
+            'due_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:assigned_date'],
             'status' => ['required', Rule::enum(TaskStatus::class)],
         ];
     }

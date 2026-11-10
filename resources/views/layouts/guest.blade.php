@@ -125,7 +125,7 @@
                 </div>
 
                 <footer class="px-6 py-6 text-center text-[11px] text-muted lg:px-12">
-                    Built for the farm office. Your records stay private to your team.
+                    Built for the farm office. All registered accounts share access to the farm's records.
                 </footer>
             </main>
         </div>
