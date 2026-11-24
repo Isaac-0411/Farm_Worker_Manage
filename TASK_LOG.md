@@ -86,3 +86,40 @@ Dates use Asia/Bangkok time. Append an entry after each completed task so future
 - UI: Replaced the static account summary card in `resources/views/account/edit.blade.php` with an "Account details" form containing the editable name and a read-only email field. The sidebar picks up the new name automatically.
 - Verification: Extended `AccountTest` with guest redirect, successful name update (including whitespace squishing), and rejected blank name. Account tests: 9 tests, 51 assertions. Full suite: 228 tests and 1,166 assertions passed. Laravel Pint passed on changed files.
 - Outcome: Signed-in users can now change their display name alongside their password and account deletion.
+
+## 2026-11-20 — Check CRUD assignment requirements
+
+- Request: Review the existing database and application against the supplied CRUD, three-business-process, database integration, and UI requirements.
+- Review: Worker and task resources already provide create, list/detail, update, and delete actions with Blade forms, validation, authenticated routes, and database persistence. Task assignment/reassignment, status updates, overdue filters, and dashboard completion summaries are implemented.
+- Database: Laravel Boost confirmed the connected MySQL schema, all five applied migration records, the task-to-worker foreign key with restricted deletion, and unique worker emails. Current application counts are zero users, zero workers, and zero tasks; no application records were inserted, modified, or deleted during this review. The sandboxed Artisan migration-status command could not connect, so migration records were checked through Boost instead.
+- Verification: `php artisan route:list --except-vendor --no-interaction` listed all 26 application routes. `php artisan test --compact` passed all 228 tests and 1,166 assertions using the isolated in-memory SQLite test database. Reviewed existing Blade screens and form/status controls; no interactive browser verification was performed in this task.
+- Outstanding: The actual Project Brief and its named three business processes were not found in the repository. Worker management, task assignment, and progress monitoring are inferred from the implementation and require confirmation against that brief before full assignment compliance can be established.
+- Changes: Review only; application source and database records were unchanged. Appended this entry as required by the existing project logging rule.
+
+## 2026-11-20 — Match implementation to the supplied Project Brief
+
+- Request: Complete the requirements review after receiving the Farm Worker Task Record System brief and its three named business processes.
+- Worker management: Confirmed create, view, edit, search, and delete operations, including name, role, phone/email contact details, and active status. Workers with assigned tasks require reassignment or task deletion before removal.
+- Task assignment and status update: Confirmed task creation and editing, worker assignment/reassignment, assigned and due dates, and Pending, In Progress, and Completed statuses.
+- Monitoring and summary: Confirmed task/worker search, worker and status filters, due-date filters for overdue/today/this week/this month, status counts, and a rounded completed-tasks / total-tasks percentage with an empty-database result of zero.
+- Verification: Matched controllers, models, Blade controls, and existing feature-test assertions to the supplied brief. Reused the preceding review's passing 228-test, 1,166-assertion run because application source was unchanged; no further test run was necessary.
+- Outcome: No missing functionality was identified against the supplied brief. The earlier limitation about the unavailable brief is resolved. Interactive browser verification and a populated demonstration remain outside the verification performed in this review; application code and database records were unchanged.
+
+## 2026-11-20 — Verify the application interactively in Chromium
+
+- Request: Perform the remaining interactive browser verification against the Farm Worker Task Record System brief.
+- Method: Used installed Chromium 155 with an isolated temporary profile, real pointer/keyboard input, native form submissions, and DevTools monitoring against the local Laravel application and its configured MySQL database. No dependencies or application source were changed. Temporary browser automation and screenshots were kept outside the repository under `/tmp/parasha-browser-verification-results`.
+- Authentication: Verified guest redirects, registration, password visibility, login, logout, and the empty dashboard using a temporary account.
+- Worker management: Created and viewed three workers, including one inactive worker; edited name, role, and phone; checked worker search, inactive filtering, invalid-phone feedback/focus, active-only new task assignment, and deletion protection while tasks exist.
+- Task management: Created and viewed three tasks; edited a title and due date; reassigned a task; checked inline and detail-page status controls, the assigned-date/due-date constraint, deletion cancellation, and confirmed deletion.
+- Monitoring: Verified task-title and worker-name search, worker/status/overdue/today/week/month filters, combined filters, filter reset, one task in each status with 33% completion, 67% after completing another task, and 33% after reopening it. Live MySQL counts confirmed the saved statuses.
+- UI: Checked dashboard, worker list, task list, and worker/task create forms at 390px, 768px, and 1440px with no document overflow. Verified mobile-menu open, Escape/focus restoration, menu navigation, and horizontal scrolling inside the mobile task table. Inspected desktop and mobile screenshots.
+- Verification: All 65 distinct browser assertions passed (69 successful observations including repeated checks). No application JavaScript, console, resource, or HTTP errors were observed. A temporary development-server interruption caused two connection-refused document loads; the server was restarted under the browser driver's lifecycle and the remaining checks passed. Boost had no browser-log file, so browser errors were monitored directly through DevTools.
+- Cleanup: Deleted the three temporary tasks, three workers, and temporary account through the UI. Boost confirmed the original zero users, zero workers, and zero tasks, with no orphaned tasks. Removed the generated password from the temporary state file and confirmed the test web-server and browser ports were closed.
+- Outcome: Interactive verification is complete; no application fixes were needed. Only this required task-log entry was added to the repository.
+
+## 2026-11-20 — Confirm verification ports are closed
+
+- Request: Confirm that the ports used for browser verification were closed.
+- Verification: `ss -ltnp '( sport = :8000 or sport = :9325 )'` returned no listeners for the Laravel server or isolated Chromium debugging port.
+- Outcome: Both ports are closed; no processes or application settings needed changing.
