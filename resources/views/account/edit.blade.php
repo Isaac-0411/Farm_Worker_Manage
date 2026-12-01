@@ -3,6 +3,10 @@
 @section('title', 'Account')
 
 @section('content')
+    @php
+        $formInput = array_map(fn (mixed $value): mixed => is_scalar($value) ? $value : null, session()->getOldInput());
+    @endphp
+
     <div class="mx-auto max-w-4xl">
         <div>
             <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-forest-600">Account</p>
@@ -30,7 +34,7 @@
                             id="name"
                             name="name"
                             type="text"
-                            value="{{ old('name', $user->name) }}"
+                            value="{{ data_get($formInput, 'name', $user->name) }}"
                             maxlength="255"
                             @error('name') aria-invalid="true" aria-describedby="name-error" @enderror
                             required

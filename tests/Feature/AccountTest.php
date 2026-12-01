@@ -63,6 +63,23 @@ class AccountTest extends TestCase
         $this->assertSame('Grace Achieng', $user->refresh()->name);
     }
 
+    public function test_invalid_array_name_shows_validation_without_breaking_the_account_page(): void
+    {
+        $user = User::factory()->create(['name' => 'Grace Achieng']);
+
+        $response = $this->actingAs($user)
+            ->from(route('account.edit'))
+            ->patch(route('account.update'), ['name' => ['unexpected']]);
+
+        $response->assertRedirect(route('account.edit'))->assertSessionHasErrors('name');
+        $this->withCookie(config('session.cookie'), session()->getId())->get(route('account.edit'))
+            ->assertOk()
+            ->assertSee('The name field must be a string.')
+            ->assertSee('aria-describedby="name-error"', false);
+        $this->assertSame('Grace Achieng', $user->refresh()->name);
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_user_can_update_their_password(): void
     {
         $user = User::factory()->create(['password' => 'password']);

@@ -123,3 +123,60 @@ Dates use Asia/Bangkok time. Append an entry after each completed task so future
 - Request: Confirm that the ports used for browser verification were closed.
 - Verification: `ss -ltnp '( sport = :8000 or sport = :9325 )'` returned no listeners for the Laravel server or isolated Chromium debugging port.
 - Outcome: Both ports are closed; no processes or application settings needed changing.
+
+## 2026-11-24 — Locate the manager account
+
+- Request: Identify the application's admin account.
+- Review: The application has no separate admin role; authenticated accounts share management access. The existing database seeder defines a local/testing demo manager account.
+- Verification: A read-only Boost query confirmed zero current users and no seeded demo manager in the configured database.
+- Outcome: Explained where the demo account is defined and how to create it using the existing seeder, which also adds sample workers and tasks when no workers exist. No accounts or other application records were created or changed.
+
+## 2026-11-24 — Run automated code checks
+
+- Request: Test the current application code.
+- Tests: Ran `APP_ENV=testing DB_CONNECTION=sqlite DB_DATABASE=:memory: DB_URL= vendor/bin/phpunit`; all 228 tests and 1,166 assertions passed in approximately seven seconds using the isolated in-memory SQLite database.
+- Runner note: An initial Artisan test invocation forwarded `--no-interaction` to PHPUnit, which rejected that option before running tests. Used the installed PHPUnit runner directly for the successful full run.
+- Frontend: `npm run build` passed with Vite 8.3.5. The existing non-blocking warning about optional `fontaine` font-fallback optimization remains; no dependencies were changed.
+- Other checks: `composer validate --strict --no-check-publish` and `git diff --check` passed.
+- Database: Read-only Boost queries before and after verification showed unchanged counts of two users, eight workers, and sixteen tasks in the configured MySQL database.
+- Outcome: No code fixes were required. Updated only this task log and regenerated ignored frontend build assets; no application server or browser was started.
+
+## 2026-11-24 — Verify CSRF token protection
+
+- Request: Check CSRF tokens following the automated code-test review.
+- Review: State-changing Blade forms already include `@csrf`; web routes use Laravel's default request-forgery middleware without application exclusions. Login and logout regenerate the session CSRF token. Laravel 13 also accepts requests with verified same-origin metadata, so the rejection tests explicitly simulate cross-site requests.
+- Coverage gap: Laravel normally skips CSRF validation while running feature tests. Added `tests/Feature/CsrfProtectionTest.php`, which enables the actual middleware in that test class by changing the application environment binding after the isolated testing configuration has loaded.
+- New coverage: Thirty cases verify missing/invalid tokens are rejected with HTTP 419 for worker/task/account writes, task status changes, logout, login, and registration, preserving the test records and authentication state. Positive controls verify valid-token worker creation and task status updates; additional tests verify login/logout token regeneration.
+- Verification: The focused CSRF tests passed with 255 assertions. The full suite passed all 258 tests and 1,421 assertions using in-memory SQLite with `XDEBUG_MODE=off`. Laravel Pint and `git diff --check` passed.
+- Database: Read-only Boost checks confirmed unchanged MySQL counts of two users, eight workers, and sixteen tasks. No application server or browser was started.
+- Outcome: Existing application protection works; added regression coverage and updated this log without changing application behavior or dependencies.
+
+## 2026-11-24 — Clean unnecessary files for assignment submission
+
+- Request: Remove unnecessary files before submitting the assignment.
+- Removed: The unused Laravel welcome view, three duplicate skill trees under `.claude`, `.grok`, and `.pi`, their unused tool configuration, `.amp` configuration, duplicate `CLAUDE.md`, and `opencode.json` (111 files total). Verified all 105 removed skill files were byte-for-byte copies of the retained canonical `.agents/skills` files and confirmed the welcome view had no application references.
+- Runtime cleanup: Cleared compiled views with Artisan and removed the generated PHPUnit result cache and application log while preserving the framework directory placeholders. Retained local dependencies, active agent instructions, environment settings, and all database files and application records.
+- README: Removed generic Laravel boilerplate and retained database setup instructions, adding concise project-specific installation, startup, demo sign-in, frontend rebuild, and test instructions in the existing file.
+- Verification: All 258 tests and 1,421 assertions passed on isolated SQLite after file removal. Laravel Pint, the frontend production build, and `git diff --check` passed. The existing optional font-fallback optimization warning remains non-blocking. Live MySQL counts remain two users, eight workers, and sixteen tasks.
+- Submission: Created `/tmp/Farm_Worker_Task_Record_System_Submission_2026-11-24.zip` with 123 files (304,388 bytes). Included application source, migrations, seeders, factories, all tests including CSRF coverage, lockfiles, `.env.example`, README, storage placeholders, and verified built frontend assets. Excluded credentials, local SQLite data, logs/caches, dependency directories, Git history, task logs, and agent tooling. ZIP integrity and required-file checks passed.
+- Recovery: Removed project files were backed up to `/tmp/parasha-submission-cleanup-backup-20261124.zip`; generated logs/cache were backed up separately to `/tmp/parasha-submission-generated-files-backup-20261124.zip`, both with private permissions.
+- Outcome: Submission archive is ready and the local application remains usable. No dependencies were changed and no application server or browser was started.
+
+## 2026-11-24 — Review manual ZIP contents for quicker startup
+
+- Request: Check whether manually zipping the current project folder is suitable for a teacher who wants minimal setup, and identify unnecessary contents.
+- Verification: Confirmed local `vendor` (73 MB), `node_modules` (87 MB), Git history, built frontend assets, environment files, retained agent tooling, and the old SQLite database file. Artisan confirmed the application uses MySQL.
+- Guidance: Keep application source, migrations/seeders, tests, dependency manifests, built assets, and optionally bundle `vendor` to avoid a Composer download. Exclude Node dependencies, Git history, agent tooling, private environment settings, stale SQLite data, and runtime logs/cache from the submission. Preserve these local files when they remain useful for development.
+- Limitation: Bundling the folder does not include the live MySQL database or PHP runtime. The recipient still needs PHP/MySQL and database setup via the supplied migrations/seeders. The previously prepared submission ZIP intentionally excludes `vendor`.
+- Outcome: Inspection and advice only; no further application files or database records were changed.
+
+## 2026-11-24 — Place the submission ZIP beside the project folder
+
+- Request: Create the ZIP and place it in the parent Projects folder at the same level as `parasha_325`.
+- Archive: Created `/home/isaac/Projects/Farm_Worker_Task_Record_System.zip` (18,815,811 bytes, approximately 18.82 MB), containing 9,548 files plus the empty `tests/Unit/` directory required by the PHPUnit configuration. Bundled all installed PHP dependencies under `vendor/`, built frontend assets, complete application source, tests, database migrations/factories/seeders, lockfiles, `.env.example`, and README.
+- Exclusions: Left out Node dependencies, Git history, agent tooling, private environment settings, local SQLite data, and generated logs/caches. No live database export or local credentials were included.
+- README: Clarified that Composer installation is unnecessary when using the bundled `vendor/` and made the test command portable by explicitly invoking PHP. PHP 8.5, MySQL, and the documented environment/database setup remain required.
+- Validation: Verified ZIP integrity, required files, built asset references, and the final copied archive checksum. Extracted the package into an isolated temporary directory, generated a key only in that temporary copy, loaded all 26 application routes, and passed all 258 tests with 1,421 assertions using its bundled dependencies and in-memory SQLite. Included the empty Unit test directory after extraction testing identified its omission.
+- Database: Live MySQL counts remain two users, eight workers, and sixteen tasks. The original `.env` and application records were not changed.
+- Cleanup: Removed the extracted validation copy and temporary staging archive after verifying the final destination. No application server or browser was started.
+- Outcome: The verified submission ZIP is now beside the project folder, ready for the user to submit.

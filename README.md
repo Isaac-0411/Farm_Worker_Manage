@@ -1,11 +1,16 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Farm Worker Task Record System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A Laravel application for managing farm workers, assigning tasks, updating task status, and monitoring pending and completed work.
+
+## Install dependencies
+
+Use PHP 8.5 and MySQL. The submission ZIP includes `vendor/` and built frontend assets, so you can continue directly to database setup after extracting it.
+
+For a source checkout without `vendor/`, install the PHP dependencies with Composer:
+
+```bash
+composer install
+```
 
 ## Database setup
 
@@ -33,52 +38,95 @@ php artisan migrate --seed
 
 Demo seeding is limited to local and testing environments. A normal `php artisan migrate` creates the schema without inserting demo records.
 
-## About Laravel
-
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
-
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Run the application
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php artisan serve --no-interaction
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Register an account through the application, or run the optional demo seeder described above. All signed-in accounts share access to the farm's workers and tasks.
 
-## Contributing
+After demo seeding, the demo manager sign-in is:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+- Email: `fieldwork.manager@gmail.com`
+- Password: `password`
 
-## Code of Conduct
+## Frontend assets
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+The submission ZIP includes built frontend assets. To rebuild them after making frontend changes, install Node.js and npm, then run:
 
-## Security Vulnerabilities
+```bash
+npm ci
+npm run build
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Public REST API
 
-## License
+The system provides two public, read-only REST endpoints. Both query the application's database and return JSON without requiring login, registration, an API key, or a CSRF token.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Method and endpoint | Business process and returned data |
+| --- | --- |
+| `GET /api/v1/workers` | Farm Worker Management: worker IDs, names, roles, active status, and total/open/completed assignment counts. |
+| `GET /api/v1/tasks` | Task Assignment and Task Monitoring: task details, assigned/due dates, status, overdue indicators, assigned worker details, and a farm-wide completion summary. |
+
+Worker email addresses, phone numbers, and account credentials are not published. Worker search also excludes private contact information.
+
+### Query parameters
+
+Both endpoints accept `search`, `page` (starting at 1), and `per_page` (1–100, default 15).
+
+- Workers: `search` matches names or roles; `status` accepts `active` or `inactive`.
+- Tasks: `search` matches task titles, descriptions, or assigned worker names/roles; `status` accepts `pending`, `in_progress`, or `completed`; `worker_id` filters by the assigned worker; `due` accepts `overdue`, `today`, `this_week`, or `this_month`.
+
+Omit a filter to include all records. Search and filters can be combined. Overdue filtering excludes completed tasks. Responses contain a `data` array plus pagination `links` and `meta`. The task response also contains a top-level `summary` with `total_tasks`, `pending_tasks`, `in_progress_tasks`, `completed_tasks`, and `completion_percentage`. This summary covers all farm tasks, including records outside the current filters or page; an empty database reports zero completion.
+
+After starting the application, examples are:
+
+```bash
+curl -H "Accept: application/json" "http://localhost:8000/api/v1/workers?status=active"
+curl -H "Accept: application/json" "http://localhost:8000/api/v1/tasks?status=pending&due=overdue"
+```
+
+Example worker item inside `data`:
+
+```json
+{
+  "id": 1,
+  "name": "Grace Achieng",
+  "role": "Harvester",
+  "is_active": true,
+  "tasks_count": 2,
+  "open_tasks_count": 1,
+  "completed_tasks_count": 1
+}
+```
+
+Example task item inside `data`:
+
+```json
+{
+  "id": 1,
+  "title": "Harvest tomatoes",
+  "description": "Pick ripe tomatoes in field A.",
+  "assigned_date": "2026-11-29",
+  "due_date": "2026-12-01",
+  "status": "pending",
+  "is_overdue": false,
+  "worker": {
+    "id": 1,
+    "name": "Grace Achieng",
+    "role": "Harvester",
+    "is_active": true
+  }
+}
+```
+
+Successful requests return HTTP 200. Invalid query parameters return HTTP 422 with JSON validation errors. These endpoints only support reading; POST, PUT, PATCH, and DELETE requests return HTTP 405 without changing records. Login and registration remain browser features and are not part of this API.
+
+## Tests
+
+```bash
+php vendor/bin/phpunit
+```
+
+The test configuration uses an isolated in-memory SQLite database. The suite includes worker/task CRUD, authentication, account management, search, monitoring summaries, validation, and CSRF protection tests.
